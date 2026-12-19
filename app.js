@@ -200,16 +200,45 @@ const canEdit=()=>MODE==='training'||Cloud.canEdit();
 
 // ---------- pages ----------
 const R={};
+// ---------- guidance: stages, next step, welcome ----------
+const DHELP=['Does the country have the laws and policies a circular economy needs, such as a waste law, a circular economy strategy and producer responsibility?','Are there regular collection services, controlled disposal sites, and facilities for recycling and composting?','Does the country measure its waste, with sound statistics, composition studies and digital monitoring?','Do prices, taxes, markets and public purchasing reward recycling and reuse?','Are responsibilities clear, with trained staff, budgets and coordination between agencies?','Are the pollution and climate pressures from waste, such as open dumping, burning and methane, under control?'];
+const ICO={setup:'<path d="M4 6h16M4 12h10M4 18h7"/>',assess:'<path d="M5 13l4 4L19 7"/>',plan:'<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>',monitor:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',report:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',done:'<path d="M5 13l4 4L19 7"/>'};
+const ico=(k,sz=22)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+function stages(){const K=calc(),A=actions(),done=20-K.un,dec=A.filter(a=>a.status!=='proposed').length,acc=A.filter(a=>a.status==='accepted').length,ys=years(),l=ys[ys.length-1],li=l?IND.filter(I=>indVal(I,l)!=null).length:0,cy=(S.cycles||[]).length;
+ const st=(d,p)=>d?'done':p?'doing':'todo';
+ return [
+ {n:0,k:'setup',href:'#setup',title:'Set up',what:'Enter the country, the scope of the assessment and the lead agency.',get:'A workspace for this assessment',state:st(!!S.setup.country,false),info:t(S.setup.country?'Complete':'To do')},
+ {n:1,k:'assess',href:'#assess/0',title:'Assess readiness',what:'Score 20 criteria in six areas and record the evidence for each score.',get:'A readiness score and level',state:st(K.un===0,done>0),info:t('{n} of 20 criteria scored',{n:done})},
+ {n:2,k:'plan',href:'#roadmap',title:'Plan actions',what:'Review the suggested actions, agree owners and timing, and accept or reject each one.',get:'A phased roadmap with gates',state:st(K.complete&&dec===A.length,dec>0),info:t('{a} of {b} actions accepted',{a:acc,b:A.length})},
+ {n:3,k:'monitor',href:'#data',title:'Monitor progress',what:'Enter the five indicators each year and compare them with the targets.',get:'Progress against targets',state:st(li===5,li>0),info:l?t('{n} of 5 indicators for {y}',{n:li,y:l}):t('No returns yet')},
+ {n:4,k:'report',href:'#bench',title:'Benchmark and report',what:'Record the assessment cycle, compare with peers and produce the national report.',get:'A national report',state:st(cy>0,false),info:t('{n} earlier cycles recorded',{n:cy})}]}
+function nextStep(){const SG=stages(),K=calc(),A=actions(),cur=SG.find(x=>x.state!=='done');
+ if(!cur)return {s:null,href:'#report',head:t('All five stages are complete'),body:t('Read the national report, then plan the next reassessment to measure change.'),btn:t('Open the national report')};
+ if(cur.k==='setup')return {s:cur,href:'#setup',head:t('Start with the country details'),body:t('Enter the country, the scope and the lead agency. It takes a few minutes.'),btn:t('Open set up')};
+ if(cur.k==='assess'){const di=Math.max(0,K.d.findIndex(D=>D.un>0));return {s:cur,href:'#assess/'+di,head:K.un===20?t('Score the readiness criteria'):t('Continue the assessment: {n} criteria left',{n:K.un}),body:t('Next area: {d}. Choose the description that best matches the country, and add the evidence.',{d:'<b>'+t(DIMS[di])+'</b>'}),btn:K.un===20?t('Start the assessment'):t('Continue scoring')}}
+ if(cur.k==='plan'){const n=A.filter(a=>a.status==='proposed').length;return {s:cur,href:'#roadmap',head:t('Decide on the suggested actions'),body:t('{n} suggested actions are waiting for a decision. Accept or reject each one and name an owner.',{n}),btn:t('Open the roadmap')}}
+ if(cur.k==='monitor')return {s:cur,href:'#data',head:t('Enter the monitoring data'),body:t('Add this year\'s figures for the five outcome indicators, so progress can be tracked against the targets.'),btn:t('Enter data')};
+ return {s:cur,href:'#bench',head:t('Record the cycle and report'),body:t('Record this assessment as a cycle, compare it with peers, then produce the national report.'),btn:t('Open benchmarking')}}
+function nextCard(N){return `<div class="nextc"><div class="nx-ic">${ico(N.s?N.s.k:'done',26)}</div><div><span class="eyebrow">${t('Your next step')}${N.s?' · '+t('Stage {n}',{n:N.s.n}):''}</span><h2>${N.head}</h2><p>${N.body}</p></div><a class="btn pri big" href="${N.href}">${N.btn} <span aria-hidden="true">${LANGS[LANG].dir==='rtl'?'←':'→'}</span></a></div>`}
+function routeHTML(SG,full){return `<ol class="route${full?' full':''}">${SG.map(x=>`<li class="stn ${x.state}"><a href="${x.href}"><span class="dot">${x.state==='done'?ico('done',24):ico(x.k,24)}</span><span class="stx"><span class="snum">${t('Stage {n}',{n:x.n})} · <i>${t({done:'Done',doing:'In progress',todo:'Not started'}[x.state])}</i></span><b>${t(x.title)}</b>${full?`<span class="what">${t(x.what)}</span><span class="get">${t('You get')}: ${t(x.get)}</span>`:''}<span class="sinfo">${x.info}</span></span></a></li>`).join('')}</ol>`}
+R.start=()=>{const SG=stages(),N=nextStep(),c22=CR.find(c=>c.id==='2.2'),c61=CR.find(c=>c.id==='6.1');
+ return `<div class="hero"><span class="eyebrow">${t('KPC stands for Key Performance Criteria')}</span><h2>${t('A clear path from assessment to action')}</h2>
+ <p class="lead">${t('The KPC platform helps a country see how ready its waste sector is for a circular economy, decide what to do first, and follow progress over the years.')}</p>
+ <p>${t('You work through five stages in order. Each stage builds on the one before, and the platform always shows where you are and what to do next.')}</p></div>
+ ${nextCard(N)}
+ <div class="panel"><h2>${t('The five stages')}</h2>${routeHTML(SG,true)}<p class="loop">${t('After stage 4 the cycle starts again: reassess at the next cycle to see what has changed.')}</p></div>
+ <h2 class="sec">${t('Four ideas to understand first')}</h2>
+ <div class="ideas">
+ <div class="idea"><h3>${t('How criteria are scored')}</h3><p>${t('Each criterion gets one of three scores. When there is no evidence, mark it not demonstrated; when it does not apply, mark it not applicable.')}</p><div class="chips"><span class="pill c2">2 · ${t('In place')}</span><span class="pill c1">1 · ${t('Partial')}</span><span class="pill c0">0 · ${t('Not in place')}</span></div></div>
+ <div class="idea"><h3>${t('Readiness levels')}</h3><p>${t('For a national assessment the 20 scores add up to a total out of 40.')}</p><div class="chips"><span class="lv">${lvl('Low')}<span class="mut">0–13</span></span><span class="lv">${lvl('Moderate')}<span class="mut">14–27</span></span><span class="lv">${lvl('Advanced')}<span class="mut">28–40</span></span></div></div>
+ <div class="idea"><h3>${t('Two critical criteria')}</h3><p>${t('{a} and {b} are critical. A country is rated advanced only when both score 2.',{a:'<b>2.2 '+esc(t(c22.name))+'</b>',b:'<b>6.1 '+esc(t(c61.name))+'</b>'})}</p></div>
+ <div class="idea"><h3>${t('Phases and gates')}</h3><p>${t('The action plan runs in four phases. A gate opens the next phase once the criteria of the current phase are met, so effort goes where it is needed first.')}</p></div></div>
+ ${MODE==='training'?`<div class="panel tip"><h3>${t('You are in training mode')}</h3><p>${t('The workspace is filled with a hypothetical country, Member State X, so you can try every stage safely. Entries stay in this browser. To start from scratch, choose Blank assessment in the training menu at the top of the page.')}</p></div>`:''}`};
+
 R.overview=()=>{const K=calc(),A=actions(),{start}=gates(),acc=A.filter(a=>a.status==='accepted').length,done=20-K.un;
  const ys=years(),l=ys[ys.length-1],li=l?IND.filter(I=>indVal(I,l)!=null).length:0;
  const cnt=h=>A.filter(a=>a.hz===h&&a.status!=='rejected').length;
- return `<div class="steps">
-  <a class="step" href="#setup"><b>${t('0 Set up')}</b><span>${t(S.setup.country?'Complete':'To do')}</span><div class="bar"><i style="width:${S.setup.country?100:0}%"></i></div></a>
-  <a class="step" href="#assess/0"><b>${t('1 Assess')}</b><span>${t('{n} of 20 criteria scored',{n:done})}</span><div class="bar"><i style="width:${done*5}%"></i></div></a>
-  <a class="step" href="#readiness"><b>${t('Readiness')}</b><span>${K.complete?esc(LV(K.level)):t('Awaiting scores')}</span><div class="bar"><i style="width:${K.complete?100:0}%"></i></div></a>
-  <a class="step" href="#roadmap"><b>${t('2 Action plan')}</b><span>${t('{a} of {b} actions accepted',{a:acc,b:A.length})}</span><div class="bar"><i style="width:${A.length?100*acc/A.length:0}%"></i></div></a>
-  <a class="step" href="#progress"><b>${t('3 Monitor')}</b><span>${l?t('{n} of 5 indicators for {y}',{n:li,y:l}):t('No returns yet')}</span><div class="bar"><i style="width:${20*li}%"></i></div></a>
-  <a class="step" href="#bench"><b>${t('4 Benchmark and report')}</b><span>${t('{n} earlier cycles recorded',{n:(S.cycles||[]).length})}</span><div class="bar"><i style="width:${Math.min(100,50*(S.cycles||[]).length)}%"></i></div></a></div>
+ return `${nextCard(nextStep())}<div class="panel">${routeHTML(stages(),false)}</div>
  <div class="g2"><div class="panel"><h2>${t('Readiness at a glance')}</h2>
   <p><span class="big">${scoreLine(K)}</span> &nbsp; ${K.complete?lvl(K.level):lvl('Incomplete')}</p>
   ${K.capped?`<p class="mut">${t('The total reaches the advanced band, but the critical-criteria rule caps the level at moderate.')}</p>`:''}
@@ -231,21 +260,31 @@ R.setup=()=>{const u=S.setup,ro=canEdit()?'':' disabled';return `<div class="pan
  <p class="note">${t('For city, regional and sectoral assessments, criteria that do not apply are marked not applicable, and the readiness level is read from the score as a percentage of the applicable maximum: 70% or more advanced, 35% to below 70% moderate, below 35% low. The critical criteria are kept wherever they apply.')}</p></div>`};
 
 R.assess=arg=>{const di=Math.max(0,Math.min(5,+arg||0)),K=calc(),ro=canEdit()?'':' disabled';
- const tabs=DIMS.map((n,i)=>{const D=K.d[i],n2=CR.filter(c=>c.dim===i).length;return `<a class="tab${i===di?' on':''}" href="#assess/${i}">${i+1}. ${t(n)}<small>${n2-D.un}/${n2}</small></a>`}).join('');
+ const tabs=DIMS.map((n,i)=>{const D=K.d[i],n2=CR.filter(c=>c.dim===i).length,sc=n2-D.un;return `<a class="tab dt d${i}${i===di?' on':''}${sc===n2?' full':''}" href="#assess/${i}"${i===di?' aria-current="page"':''}><span class="tn">${sc===n2?ico('done',13):i+1}</span>${t(n)}<small>${sc}/${n2}</small></a>`}).join('');
+ const pillOf=v=>v===2?`<span class="pill c2">2 · ${t('In place')}</span>`:v===1?`<span class="pill c1">1 · ${t('Partial')}</span>`:v===0?`<span class="pill c0">0 · ${t('Not in place')}</span>`:v==='nd'?`<span class="pill cnd">${t('Not demonstrated')}</span>`:v==='na'?`<span class="pill cna">${t('Not applicable')}</span>`:`<span class="pill cnull">${t('Not yet scored')}</span>`;
  const cards=CR.filter(c=>c.dim===di).map(c=>{const x=S.scores[c.id];
-  const o=(v,tt,d)=>`<label class="opt${x.s===v?' sel':''}"><input type="radio" name="s-${c.id}" data-score="${c.id}" value="${v}"${x.s===v?' checked':''}${ro}><span><b>${tt}</b>${d?esc(t(d)):''}</span></label>`;
-  return `<div class="ccard"><div class="hd"><b>${c.id} ${esc(t(c.name))}${c.crit?`<span class="crit">${t('CRITICAL')}</span>`:''}</b><span class="mut" style="font-size:13px">${t('Evidence')}: ${esc(t(c.evreq))}</span></div>
-  <div class="opts">${o(2,t('In place (2)'),c.r2)}${o(1,t('Partial (1)'),c.r1)}${o(0,t('Not in place (0)'),c.r0)}</div>
-  <div class="opts2">${o('nd',t('Not demonstrated'),'')}${o('na',t('Not applicable'),'')}${x.s!==null&&canEdit()?`<button class="btn" data-clear="${c.id}" style="font-size:13px;padding:3px 10px">${t('Clear')}</button>`:''}</div>
+  const o=(v,tt,d,cl)=>`<label class="opt ${cl}${x.s===v?' sel':''}"><input type="radio" name="s-${c.id}" data-score="${c.id}" value="${v}"${x.s===v?' checked':''}${ro}><span><b>${tt}</b>${d?esc(t(d)):''}</span></label>`;
+  return `<div class="ccard d${di}${x.s===null?' todo':''}"><div class="hd"><b><span class="cid">${c.id}</span>${esc(t(c.name))}${c.crit?`<span class="crit" title="${esc(t('Critical: a country is rated advanced only when this criterion scores 2.'))}">${t('CRITICAL')}</span>`:''}</b>${pillOf(x.s)}</div>
+  <p class="evq">${t('What counts as evidence')}: ${esc(t(c.evreq))}</p>
+  <div class="opts">${o(2,t('In place (2)'),c.r2,'o2')}${o(1,t('Partial (1)'),c.r1,'o1')}${o(0,t('Not in place (0)'),c.r0,'o0')}</div>
+  <div class="opts2">${o('nd',t('Not demonstrated'),'','ond')}${o('na',t('Not applicable'),'','ona')}${x.s!==null&&canEdit()?`<button class="btn" data-clear="${c.id}" style="font-size:13px;padding:3px 10px">${t('Clear')}</button>`:''}</div>
   <div class="evrow"><div><label for="ev-${c.id}">${t('Evidence and source')}</label><textarea id="ev-${c.id}" data-ev="${c.id}"${ro}>${esc(x.ev)}</textarea></div>
   <div><label for="cf-${c.id}">${t('Confidence')}</label><select id="cf-${c.id}" data-conf="${c.id}" style="width:100%"${ro}><option value="">${t('Not rated')}</option>${['A','B','C'].map(k=>`<option${x.conf===k?' selected':''}>${k}</option>`).join('')}</select>
   <div class="mut" style="font-size:12.5px;margin-top:4px">${t('A official and recent · B partly documented · C reported, not yet verified')}</div></div></div>
   ${(x.s===1||x.s===2)&&!String(x.ev||'').trim()?`<div class="warn">${t('A score of 1 or 2 needs supporting evidence. Add the source, or record the criterion as not demonstrated.')}</div>`:''}
   ${(x.s===1||x.s===2)&&!x.conf?`<div class="warn">${t('Rate the confidence of the evidence.')}</div>`:''}</div>`}).join('');
- const D=K.d[di];
- return `<div class="tabs">${tabs}</div>
- <div class="panel" style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center"><b>${t(DIMS[di])}</b><span>${t('Dimension score')} <b>${D.s} / ${D.m}</b></span><span class="mut">${t('{a} not demonstrated · {b} not applicable · {c} not yet scored',{a:D.nd,b:D.na,c:D.un})}</span><span style="margin-inline-start:auto;display:flex;gap:8px">${di>0?`<a class="btn" href="#assess/${di-1}">${t('Previous')}</a>`:''}${di<5?`<a class="btn pri" href="#assess/${di+1}">${t('Next dimension')}</a>`:`<a class="btn pri" href="#readiness">${t('See readiness')}</a>`}</span></div>
- ${cards}`};
+ const D=K.d[di],n2=CR.filter(c=>c.dim===di).length,sc=n2-D.un,nav=`<span class="dnav">${di>0?`<a class="btn" href="#assess/${di-1}">${t('Previous')}</a>`:''}${di<5?`<a class="btn pri" href="#assess/${di+1}">${t('Next area')}</a>`:`<a class="btn pri" href="#readiness">${t('See readiness')}</a>`}</span>`;
+ return `<details class="howto"${K.un===20?' open':''}><summary>${t('How to score: a one-minute guide')}</summary><div class="howg">
+ <div><span class="pill c2">2 · ${t('In place')}</span><p>${t('The requirement fully exists and works in practice, and you can show the document or data.')}</p></div>
+ <div><span class="pill c1">1 · ${t('Partial')}</span><p>${t('Something exists, but it is incomplete, not yet in force, or covers only part of the country.')}</p></div>
+ <div><span class="pill c0">0 · ${t('Not in place')}</span><p>${t('Nothing of this kind exists yet.')}</p></div>
+ <div><span class="pill cnd">${t('Not demonstrated')}</span><p>${t('Use this when the situation may be fine but there is no evidence yet. It counts as zero until evidence is found.')}</p></div></div>
+ <p class="mut">${t('For every score of 1 or 2, write the source of the evidence and rate its confidence: A official and recent, B partly documented, C reported but not yet verified.')} <span class="crit">${t('CRITICAL')}</span> ${t('marks the two criteria that decide whether a country can be rated advanced.')}</p></details>
+ <div class="tabs">${tabs}</div>
+ <div class="dimhead d${di}"><span class="dnum">${di+1}</span><div class="dtx"><span class="eyebrow">${t('Area {n} of 6',{n:di+1})}</span><h2>${t(DIMS[di])}</h2><p>${t(DHELP[di])}</p>
+ <div class="dbar" role="img" aria-label="${esc(t('{a} of {b} criteria scored',{a:sc,b:n2}))}"><i style="width:${100*sc/n2}%"></i></div>
+ <span class="dmeta"><b>${t('{a} of {b} criteria scored',{a:sc,b:n2})}</b> · ${t('Dimension score')} <b>${D.s} / ${D.m}</b>${D.nd||D.na?` · ${t('{a} not demonstrated · {b} not applicable · {c} not yet scored',{a:D.nd,b:D.na,c:D.un})}`:''}</span></div>${nav}</div>
+ ${cards}<div class="dfoot">${nav}</div>`};
 
 R.readiness=()=>{const K=calc();
  const gaps=CR.filter(c=>S.scores[c.id].s==='nd'),noev=CR.filter(c=>{const x=S.scores[c.id];return (x.s===1||x.s===2)&&!String(x.ev||'').trim()});
@@ -542,12 +581,12 @@ async function fillComments(){const el=document.getElementById('comments');if(!e
  el.innerHTML=cs.length?cs.map(c=>`<div style="border-bottom:1px solid var(--line);padding:8px 0"><div class="mut" style="font-size:12.5px">${esc(c.author_email)} · ${new Date(c.created_at).toLocaleString(loc())}</div><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join(''):`<p class="mut">${t('No comments yet.')}</p>`}
 
 // ---------- shell ----------
-const NAVG=[['Workspace',[['overview','Overview'],['setup','Set up'],['files','Files and Excel'],['account','Account and assessments'],['review','Submission and review']]],['1 Readiness',[['assess','Assessment'],['readiness','Readiness dashboard']]],['2 Action plan',[['roadmap','Roadmap and gates']]],['3 Monitoring',[['data','Data entry and targets'],['progress','Progress dashboard'],['tracking','Action tracking'],['catalogue','Data catalogue']]],['4 Benchmark and report',[['bench','Benchmarking'],['report','National report'],['region','Regional view']]],['Reference',[['profile','Country profile'],['method','Methodology']]]];
-const TITLES={overview:'Workspace overview',setup:'Set up',files:'Files and Excel',account:'Account and assessments',review:'Submission and review',assess:'Readiness assessment',readiness:'Readiness dashboard',roadmap:'Roadmap and gates',data:'Data entry and targets',progress:'Progress dashboard',tracking:'Action tracking',catalogue:'Data catalogue',bench:'Benchmarking',report:'National report',region:'Regional view',profile:'Country profile',method:'Methodology'};
+const NAVG=[['Workspace',[['start','Start here'],['overview','Overview'],['setup','Set up'],['files','Files and Excel'],['account','Account and assessments'],['review','Submission and review']]],['1 Readiness',[['assess','Assessment'],['readiness','Readiness dashboard']]],['2 Action plan',[['roadmap','Roadmap and gates']]],['3 Monitoring',[['data','Data entry and targets'],['progress','Progress dashboard'],['tracking','Action tracking'],['catalogue','Data catalogue']]],['4 Benchmark and report',[['bench','Benchmarking'],['report','National report'],['region','Regional view']]],['Reference',[['profile','Country profile'],['method','Methodology']]]];
+const TITLES={start:'Welcome to the KPC platform',overview:'Workspace overview',setup:'Set up',files:'Files and Excel',account:'Account and assessments',review:'Submission and review',assess:'Readiness assessment',readiness:'Readiness dashboard',roadmap:'Roadmap and gates',data:'Data entry and targets',progress:'Progress dashboard',tracking:'Action tracking',catalogue:'Data catalogue',bench:'Benchmarking',report:'National report',region:'Regional view',profile:'Country profile',method:'Methodology'};
 const navOpen=new Set(['Workspace']);
 let route='overview',arg='',pending=false,want=S.scenario;
 function draw(){
- const h=(location.hash||'#overview').slice(1).split('/');route=R[h[0]]&&h[0]!=='admin'?h[0]:'overview';arg=h[1]||'';
+ const h=(location.hash||'#start').slice(1).split('/');route=R[h[0]]&&h[0]!=='admin'?h[0]:'start';arg=h[1]||'';
  document.documentElement.lang=LANG;document.documentElement.dir=LANGS[LANG].dir;
  document.getElementById('nav').innerHTML=`<div class="logo">${t('KPC Platform')}<small>${t('Circular economy readiness')}</small></div>`+
   NAVG.map(([g,items])=>{const here=items.some(i=>i[0]===route);if(here)navOpen.add(g);return `<details data-g="${g}"${navOpen.has(g)?' open':''}><summary${here?' class="here"':''}>${t(g)}</summary>${items.map(([k,n])=>`<a href="#${k}${k==='assess'?'/0':''}" class="${route===k?'on':''}">${t(n)}</a>`).join('')}</details>`}).join('')+
